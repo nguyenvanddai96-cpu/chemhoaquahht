@@ -1,0 +1,22 @@
+[
+  {
+    "question": "Con mèo kêu như thế nào?",
+    "options": ["Gâu gâu", "Meo meo", "Ò ó o", "Éc éc"],
+    "answer": 1
+  },
+  {
+    "question": "Một năm thường có bao nhiêu tháng?",
+    "options": ["10 tháng", "11 tháng", "12 tháng", "13 tháng"],
+    "answer": 2
+  },
+  {
+    "question": "Tính chất nào sau đây là tính chất HÓA HỌC?",
+    "options": ["Nhiệt độ sôi", "Màu sắc", "Độ tan", "Khả năng bị oxi hóa"],
+    "answer": 3
+  },
+  {
+    "question": "Loại quả nào sau đây cung cấp nhiều Vitamin C nhất?",
+    "options": ["Quảổi", "Quả cam", "Quả chanh", "Quả táo"],
+    "answer": 0
+  }
+]

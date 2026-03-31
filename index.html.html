@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Chém Hoa Quả</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700;900&display=swap');
+:root {
+  --bg: #1e1e2f; --bg-glass: rgba(30,30,47,0.85); --card: #2a2a40; --card2: #353550;
+  --opt-green: #2ecc71; --opt-red: #e74c3c; --opt-yellow: #f1c40f; --opt-purple: #9b59b6;
+  --opt-green-glow: rgba(46,204,113,0.4); --opt-red-glow: rgba(231,76,60,0.4);
+  --opt-yellow-glow: rgba(241,196,15,0.4); --opt-purple-glow: rgba(155,89,182,0.4);
+  --text: #f0f0f5; --text-dim: #a0a0b5; --border: rgba(255,255,255,0.1);
+  --primary: #3498db; --primary-glow: rgba(52,152,219,0.5);
+}
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Quicksand', sans-serif; }
+body { background: var(--bg); color: var(--text); overflow: hidden; min-height: 100vh; display: flex; flex-direction: column; }
+.screen { position: absolute; inset:0; display:none; flex-direction:column; align-items:center; background: linear-gradient(135deg, #1e1e2f, #141420); overflow-y:auto; padding: 20px; }
+.screen.active { display: flex; }
+
+/* === SETUP SCREEN === */
+.hero { text-align:center; padding: 30px 10px; }
+.hero h1 { font-size: 3rem; font-weight:900; background: linear-gradient(90deg, #3498db, #2ecc71); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hero p { color: var(--text-dim); margin-top:5px; font-size: 1.1rem; }
+.setup-container { width: 100%; max-width: 800px; display: flex; flex-direction: column; gap: 20px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+.card h2 { font-size: 1.3rem; margin-bottom: 20px; color: #fff; display: flex; align-items: center; gap: 8px; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+@media(max-width:600px){ .form-row { grid-template-columns: 1fr; } }
+.label { font-size: 0.9rem; font-weight: 700; color: var(--text-dim); margin-bottom: 6px; display: block; }
+.input { width: 100%; background: var(--card2); border: 2px solid var(--border); padding: 12px 16px; color: #fff; border-radius: 12px; font-size: 1rem; transition: 0.3s; outline: none; }
+.input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+.select { appearance: none; cursor: pointer; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a0b5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
+
+.btn { padding: 14px 24px; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; border: none; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-primary { background: linear-gradient(90deg, #3498db, #2980b9); color: white; box-shadow: 0 4px 15px var(--primary-glow); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px var(--primary-glow); }
+.btn-success { background: linear-gradient(90deg, #2ecc71, #27ae60); color: white; box-shadow: 0 4px 15px rgba(46,204,113,0.4); width: 100%; font-size: 1.3rem; padding: 18px; margin-top:20px; }
+.btn-success:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(46,204,113,0.5); }
+.btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+.btn-outline:hover { background: rgba(255,255,255,0.05); }
+
+/* Q List */
+.q-list { margin-top: 20px; max-height: 250px; overflow-y: auto; display:flex; flex-direction:column; gap:10px; }
+.q-item { background: var(--card2); padding: 12px; border-radius: 10px; display:flex; justify-content:space-between; align-items:center; border: 1px solid var(--border); }
+.q-item-title { font-weight: 700; font-size:0.95rem; }
+.q-item-ans { font-size: 0.8rem; color: var(--text-dim); margin-top:4px; display: flex; gap: 6px; }
+.ans-badge { padding: 2px 6px; border-radius: 4px; font-weight:bold; color:#000; }
+.bg-opt0 { background: var(--opt-green); } .bg-opt1 { background: var(--opt-red); } .bg-opt2 { background: var(--opt-yellow); } .bg-opt3 { background: var(--opt-purple); }
+.btn-del { background: rgba(231,76,60,0.2); color: #e74c3c; border:none; padding: 6px 10px; border-radius: 6px; cursor:pointer; font-weight:bold; }
+.btn-del:hover { background: #e74c3c; color:#fff; }
+
+/* === GAME SCREEN === */
+#screen-game { padding:0; background: #000; overflow:hidden; }
+.game-ui { position: absolute; inset:0; z-index: 10; display:flex; flex-direction:column; padding: 0; pointer-events: none; }
+.top-bar { display:flex; justify-content: space-between; align-items: flex-start; }
+.score-box { background: var(--bg-glass); backdrop-filter: blur(10px); padding: 5px 15px; border-radius: 12px; border: 1px solid var(--border); text-align:center; pointer-events: auto; }
+.score-label { font-size:0.75rem; font-weight:700; color:var(--text-dim); letter-spacing:1px; }
+.score-val { font-size:1.6rem; font-weight:900; color:#fff; }
+.timer-box { font-size:2.2rem; font-weight:900; color:var(--opt-yellow); text-shadow: 0 0 15px var(--opt-yellow-glow); font-variant-numeric: tabular-nums; margin: 0 15px; }
+.timer-warn { color: var(--opt-red); text-shadow: 0 0 15px var(--opt-red-glow); animation: pulse 1s infinite alternate; }
+@keyframes pulse { from{opacity:1;} to{opacity:0.6;transform:scale(0.95);} }
+
+.q-display { margin-top: 0px; margin-bottom: auto; background: var(--bg-glass); backdrop-filter: blur(10px); padding: 10px 20px; border-radius: 0 0 24px 24px; border: 1px solid var(--border); border-top: none; text-align:center; width: 100%; max-width:800px; align-self:center; box-shadow: 0 10px 40px rgba(0,0,0,0.5); z-index: 10; pointer-events: auto; }
+.q-text { font-size: 1.4rem; font-weight: 900; line-height: 1.4; margin-bottom: 5px; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+.options-grid { display: none; }
+.opt-card { padding: 12px; border-radius: 14px; font-size: 1rem; font-weight: 700; color: #fff; display:flex; align-items:center; justify-content:center; text-shadow: 0 1px 3px rgba(0,0,0,0.5); transition: 0.2s; }
+.opt-card.o0 { background: var(--opt-green); border: 2px solid var(--opt-green); box-shadow: 0 4px 15px var(--opt-green-glow); }
+.opt-card.o1 { background: var(--opt-red); border: 2px solid var(--opt-red); box-shadow: 0 4px 15px var(--opt-red-glow); }
+.opt-card.o2 { background: var(--opt-yellow); border: 2px solid var(--opt-yellow); color:#000; box-shadow: 0 4px 15px var(--opt-yellow-glow); text-shadow:none; }
+.opt-card.o3 { background: var(--opt-purple); border: 2px solid var(--opt-purple); box-shadow: 0 4px 15px var(--opt-purple-glow); }
+
+/* Changed game-video to PIP in bottom right */
+#game-video { position: absolute; bottom: 20px; right: 20px; width: 220px; height: 165px; background: #0a0a14; object-fit: cover; transform: scaleX(-1); z-index: 20; opacity: 1; border-radius: 16px; border: 3px solid var(--border); box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+.cam-label { position: absolute; bottom: 195px; right: 20px; background: var(--primary); color: #fff; padding: 4px 12px; font-size: 0.8rem; font-weight: 700; border-radius: 8px; z-index: 20; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+#game-canvas { position: absolute; inset:0; width: 100%; height: 100%; z-index: 5; }
+
+/* TUTORIAL & RESULT */
+.overlay-card { background: var(--card); border-radius: 24px; padding: 40px; text-align: center; max-width: 500px; width: 90%; border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(0,0,0,0.5); z-index: 100; pointer-events: auto; }
+.overlay-card h2 { font-size: 2.2rem; font-weight: 900; margin-bottom: 15px; }
+.overlay-card.tut h2 { color: var(--primary); }
+.tut-step { display:flex; align-items:flex-start; gap:15px; text-align:left; margin-bottom:20px; background: rgba(0,0,0,0.2); padding: 15px; border-radius:12px; }
+.tut-icon { font-size: 1.5rem; background: var(--card2); width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.tut-title { font-weight:700; font-size:1.1rem; color:#fff; }
+.tut-desc { font-size:0.9rem; color:var(--text-dim); margin-top:4px; }
+
+/* Utils */
+#toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1e1e2f; border: 1px solid var(--primary); padding: 12px 24px; border-radius: 12px; font-weight: 700; z-index: 9999; display: none; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="toast">Thông báo</div>
+
+<!-- SETUP SCREEN -->
+<div id="screen-setup" class="screen active">
+  <div class="hero">
+    <h1>QUIZ CHÉM HOA QUẢ</h1>
+    <p>Học tập thật vui với nhận diện cử chỉ</p>
+  </div>
+  
+  <div class="setup-container">
+    <div class="card">
+      <h2>⚙️ Cài Đặt Trò Chơi</h2>
+      <div class="form-row">
+        <div>
+          <label class="label">Chế độ chơi</label>
+          <select id="cfgMode" class="input select">
+            <option value="1">Cá nhân (1 người)</option>
+            <option value="2">Đối kháng (2 đội)</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">Chuyển động Hoa Quả</label>
+          <select id="cfgMove" class="input select">
+            <option value="bounce">Bay lượn ngẫu nhiên</option>
+            <option value="static">Nằm cố định (4 góc)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="label">Thời gian mỗi câu (giây)</label>
+          <input type="number" id="cfgTime" class="input" value="15" min="5" max="60">
+        </div>
+        <div>
+          <label class="label">Số câu hỏi mỗi hiệp</label>
+          <input type="number" id="cfgQues" class="input" value="5" min="1" max="50">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📝 Quản Lý Câu Hỏi (<span id="qTotal">0</span>)</h2>
+      <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+        <label class="btn btn-primary" style="margin:0">
+          📂 Tải JSON
+          <input type="file" id="inFile" accept=".json" class="hidden">
+        </label>
+        <button class="btn btn-outline" onclick="downloadSample()">⬇ Mẫu JSON</button>
+        <button class="btn btn-outline" onclick="useDefaultQ()">↺ Dùng bộ mặc định</button>
+      </div>
+
+      <div style="background: rgba(0,0,0,0.2); padding:15px; border-radius:12px; border:1px dashed var(--border);">
+        <label class="label">Thêm câu hỏi thủ công:</label>
+        <input type="text" id="addQ" class="input" placeholder="Nội dung câu hỏi..." style="margin-bottom:10px;">
+        <div class="form-row" style="margin-bottom:10px;">
+          <input type="text" id="addO0" class="input" placeholder="[Xanh] Đáp án...">
+          <input type="text" id="addO1" class="input" placeholder="[Đỏ] Đáp án...">
+          <input type="text" id="addO2" class="input" placeholder="[Vàng] Đáp án...">
+          <input type="text" id="addO3" class="input" placeholder="[Tím] Đáp án...">
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <label class="label" style="margin:0">Đáp án đúng:</label>
+          <select id="addAns" class="input select" style="width:150px">
+            <option value="0">Xanh lá</option>
+            <option value="1">Đỏ</option>
+            <option value="2">Vàng</option>
+            <option value="3">Tím</option>
+          </select>
+          <button class="btn btn-primary" onclick="addManualQ()" style="margin-left:auto;">+ Thêm Câu</button>
+        </div>
+      </div>
+
+      <div class="q-list" id="qListUI">
+        <!-- Q Items -->
+      </div>
+    </div>
+
+    <button class="btn btn-success" onclick="prepareGame()">▶ BẮT ĐẦU CHƠI</button>
+  </div>
+</div>
+
+<!-- TUTORIAL SCREEN -->
+<div id="screen-tutorial" class="screen" style="justify-content:center;">
+  <div class="overlay-card tut">
+    <h2>Cách Chơi</h2>
+    <div class="tut-step">
+      <div class="tut-icon">📷</div>
+      <div>
+        <div class="tut-title">1. Cho phép Camera</div>
+        <div class="tut-desc">Trò chơi cần camera để nhận diện cánh tay của bạn.</div>
+      </div>
+    </div>
+    <div class="tut-step">
+      <div class="tut-icon">🖐️</div>
+      <div>
+        <div class="tut-title">2. Vung tay để chém</div>
+        <div class="tut-desc">Sử dụng ngón trỏ hoặc bàn tay di chuyển nhanh qua màn hình để tạo đường chém.</div>
+      </div>
+    </div>
+    <div class="tut-step">
+      <div class="tut-icon">🍉</div>
+      <div>
+        <div class="tut-title">3. Chọn đáp án đúng</div>
+        <div class="tut-desc">Chém khối màu tương ứng với đáp án đúng để ghi điểm. Lưu ý thời gian!</div>
+      </div>
+    </div>
+    <div class="tut-step hidden" id="tutTeamInfo">
+      <div class="tut-icon">⚔️</div>
+      <div>
+        <div class="tut-title">4. Chế độ Đối Kháng</div>
+        <div class="tut-desc">Màn hình chia đôi: Đội 1 (Trái), Đội 2 (Phải). Ai chém đúng trước được điểm!</div>
+      </div>
+    </div>
+    <button class="btn btn-success" style="margin-top:10px" onclick="startGame()">SẴN SÀNG!</button>
+    <button class="btn btn-outline" style="width:100%; margin-top:10px" onclick="showScreen('setup')">Quay lại</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="screen-game" class="screen">
+  <video id="game-video" autoplay playsinline muted></video>
+  <div class="cam-label" id="camLabel">📷 Camera</div>
+  <canvas id="game-canvas"></canvas>
+
+  <div class="game-ui">
+    <div class="q-display" id="qDisplay">
+      <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+        <div class="score-box" id="p1ScoreBox">
+          <div class="score-label" id="p1Label">ĐIỂM</div>
+          <div class="score-val" id="p1Score">0</div>
+        </div>
+        <div class="timer-box" id="gameTimer">15</div>
+        <div class="score-box hidden" id="p2ScoreBox">
+          <div class="score-label" id="p2Label">ĐỘI 2</div>
+          <div class="score-val" id="p2Score">0</div>
+        </div>
+      </div>
+      <div class="q-text" id="gQuestion">Câu hỏi sẽ hiện ở đây?</div>
+      <div class="options-grid">
+        <div class="opt-card o0"><span id="gOpt0">Đáp án A</span></div>
+        <div class="opt-card o1"><span id="gOpt1">Đáp án B</span></div>
+        <div class="opt-card o2"><span id="gOpt2">Đáp án C</span></div>
+        <div class="opt-card o3"><span id="gOpt3">Đáp án D</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="screen-result" class="screen" style="justify-content:center;">
+  <div class="overlay-card">
+    <div style="font-size:4rem; margin-bottom:10px;">🏆</div>
+    <h2 id="resTitle">Hoàn Thành!</h2>
+    <div style="font-size:1.2rem; color:var(--text-dim); margin-bottom:30px;" id="resSub">Tuyệt vời</div>
+    
+    <div style="display:flex; justify-content:center; gap:30px; margin-bottom:30px;">
+      <div id="resP1Box">
+        <div style="font-weight:700; color:var(--primary); margin-bottom:5px;" id="resP1Name">NGƯỜI CHƠI 1</div>
+        <div style="font-size:3rem; font-weight:900;" id="resP1Score">0</div>
+      </div>
+      <div id="resVsBox" style="font-size:2rem; font-weight:900; color:var(--text-dim); align-self:center; display:none;">VS</div>
+      <div id="resP2Box" style="display:none;">
+        <div style="font-weight:700; color:var(--opt-red); margin-bottom:5px;" id="resP2Name">ĐỘI 2</div>
+        <div style="font-size:3rem; font-weight:900;" id="resP2Score">0</div>
+      </div>
+    </div>
+
+    <button class="btn btn-success" onclick="showScreen('setup')">Chơi Lại</button>
+  </div>
+</div>
+
+<!-- SCRIPTS -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1640029074/camera_utils.js" crossorigin="anonymous"></script>
+<script>
+// --- AUDIO SYSTEM ---
+const AudioSys = {
+  ctx: null,
+  init: function() { if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+  beep: function(f, d, t='sine', v=0.3) {
+    try{
+      if(!this.ctx) this.init();
+      const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+      o.connect(g); g.connect(this.ctx.destination);
+      o.type=t; o.frequency.value=f;
+      g.gain.setValueAtTime(v, this.ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, this.ctx.currentTime+d);
+      o.start(); o.stop(this.ctx.currentTime+d);
+    } catch(e){}
+  },
+  playSwing: function(){ this.beep(300, 0.2, 'sine', 0.1); },
+  playHit: function(){ this.beep(800, 0.1, 'square', 0.2); setTimeout(()=>this.beep(1200,0.15,'square',0.2),100); },
+  playWrong: function(){ this.beep(200, 0.3, 'sawtooth', 0.2); },
+  playTick: function(){ this.beep(500, 0.05, 'square', 0.05); }
+};
+
+// --- DATA ---
+const DEF_Q = [
+  { q: "Hiện tượng nào sau đây là biến đổi vật lý?", o: ["Nước đá tan chảy", "Đốt cháy tờ giấy", "Sắt bị gỉ sắt", "Cơm bị thiu"], a: 0 },
+  { q: "Hiện tượng nào sau đây là biến đổi hóa học?", o: ["Hòa tan đường", "Đun sôi nước", "Đốt nến cháy", "Xé nhỏ giấy"], a: 2 },
+  { q: "Biến đổi hóa học khác biến đổi vật lý ở điểm nào?", o: ["Có tỏa nhiệt", "Phân chia kích thước", "Tạo thành chất mới", "Thay đổi hình dạng"], a: 2 },
+  { q: "Dấu hiệu nào KHÔNG liên quan phản ứng hóa học?", o: ["Chất rắn chảy lỏng", "Có khí thoát ra", "Tạo kết tủa", "Đổi màu sắc"], a: 0 },
+  { q: "Trong phương trình C + O2 -> CO2, chất phản ứng là?", o: ["CO2", "C và O2", "C", "O2"], a: 1 },
+  { q: "Khối lượng mol của nước (H2O) là bao nhiêu?", o: ["16 g/mol", "18 g/mol", "20 g/mol", "2 g/mol"], a: 1 },
+  { q: "Công thức tính số mol (n) theo khối lượng (m) là?", o: ["n=m/M", "n=M/m", "n=m+M", "n=m*M"], a: 0 },
+  { q: "Ở điều kiện chuẩn (đkc 25 độ C, 1 bar), 1 mol khí chiếm thể tích là?", o: ["22,4 lít", "24,79 lít", "24 lít", "22,79 lít"], a: 1 },
+  { q: "Công thức tính thể tích (V) của n mol khí ở đkc là?", o: ["V=n*22,4", "V=n*24,79", "V=m/M", "V=M*n"], a: 1 },
+  { q: "Khí Oxygen (O2) so với không khí thì?", o: ["Nặng hơn", "Nhẹ hơn", "Bằng nhau", "Không xác định"], a: 0 },
+  { q: "Tỉ khối của khí A đối với khí B(d) được tính bằng?", o: ["d=mA/mB", "d=MB/MA", "d=MA/MB", "d=VA/VB"], a: 2 },
+  { q: "Định luật bảo toàn khối lượng: Tổng khối lượng sản phẩm so với chất tham gia?", o: ["Lớn hơn", "Nhỏ hơn", "Bằng nhau", "Lúc lớn lúc nhỏ"], a: 2 },
+  { q: "Độ tan của một chất rắn trong nước phụ thuộc chủ yếu vào?", o: ["Nhiệt độ", "Khối lượng", "Áp suất", "Thể tích"], a: 0 },
+  { q: "Dung dịch là hỗn hợp đồng nhất của?", o: ["Chất rắn, lỏng", "Dung môi, chất tan", "Hai chất lỏng", "Chất lỏng, khí"], a: 1 },
+  { q: "Nồng độ phần trăm (C%) cho biết?", o: ["Số mol trong 100g dd", "Số gam chất trong 100g dd", "Số gam dung môi", "Thể tích dung dịch"], a: 1 },
+  { q: "Nồng độ mol (CM) cho biết?", o: ["Gam chất / 1 lít dd", "Mol chất / 1 lít dd", "Mol chất / 1 kg", "Thể tích dung dịch"], a: 1 },
+  { q: "Tốc độ phản ứng hóa học là?", o: ["Mức độ nhanh hay chậm", "Nhiệt độ sôi", "Số lượng chất", "Độ nhớt"], a: 0 },
+  { q: "Biện pháp KHÔNG làm tăng tốc độ phản ứng cháy?", o: ["Tăng oxy", "Chẻ nhỏ than", "Thêm xúc tác", "Cắt giảm oxy"], a: 3 },
+  { q: "Đập nhỏ than trước khi cho vào lò để?", o: ["Tăng nhiệt độ", "Tăng diện tích tiếp xúc", "Giảm khói", "Làm đẹp"], a: 1 },
+  { q: "Chất xúc tác có đặc điểm gì?", o: ["Bị tiêu hao", "Tăng tốc độ, không đổi chất", "Làm phản ứng chậm lại", "Ngăn phản ứng"], a: 1 },
+  { q: "Cách bảo quản thực phẩm lâu hỏng nhất?", o: ["Để ngoài nắng", "Để vào tủ lạnh", "Tưới nước", "Bọc nilon để ngoài"], a: 1 },
+  { q: "Phản ứng tỏa nhiệt là hiện tượng?", o: ["Môi trường lạnh đi", "Hấp thụ năng lượng", "Tỏa nhiệt ra xung quanh", "Không đổi nhiệt"], a: 2 },
+  { q: "Acid là hợp chất mà phân tử có chứa?", o: ["Nhóm OH", "Nguyên tử H thuộc gốc acid", "Kim loại", "Gốc SO4"], a: 1 },
+  { q: "Quỳ tím chuyển màu gì trong dung dịch acid?", o: ["Xanh", "Không đổi", "Vàng", "Đỏ"], a: 3 },
+  { q: "Chất nào sau đây là acid công nghiệp quan trọng?", o: ["Nước vôi trong", "Giấm ăn", "Nước chanh", "Acid Sulfuric H2SO4"], a: 3 },
+  { q: "Base là hợp chất mà phân tử chứa?", o: ["Nguyên tử H", "Nhóm Hydroxide (OH)", "Gốc Clo", "Nguyên tử O"], a: 1 },
+  { q: "Quỳ tím chuyển màu gì trong dung dịch Base?", o: ["Đỏ", "Xanh", "Vàng", "Không màu"], a: 1 },
+  { q: "Thang pH thiết kế để đánh giá?", o: ["Nhiệt độ sôi", "Khối lượng", "Tính Acid/Base của dung dịch", "Tốc độ phản ứng"], a: 2 },
+  { q: "Dung dịch có tính Acid mạnh thì giá trị pH?", o: ["pH=7", "pH>7", "pH<7", "pH=14"], a: 2 },
+  { q: "Để dập tắt đám cháy nhỏ do xăng dầu, nên?", o: ["Dùng nước tạt", "Phủ chăn ướt cách ly Oxy", "Quạt gió mạnh", "Dùng cồn"], a: 1 }
+];
+let DB = [...DEF_Q];
+const C = ['Xanh lá', 'Đỏ', 'Vàng', 'Tím'];
+const COLORS = ['#2ecc71', '#e74c3c', '#f1c40f', '#9b59b6'];
+
+function showToast(m, d=2500){
+  const t = document.getElementById('toast');
+  t.textContent = m; t.style.display='block';
+  setTimeout(()=>t.style.display='none', d);
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  if(id!=='game' && G.timerInterval) clearInterval(G.timerInterval);
+}
+
+// --- SETUP LOGIC ---
+function renderQList(){
+  document.getElementById('qTotal').textContent = DB.length;
+  const list = document.getElementById('qListUI');
+  if(DB.length===0){ list.innerHTML='<div style="color:var(--text-dim)">Chưa có câu hỏi nào.</div>'; return; }
+  list.innerHTML = DB.map((q,i)=>`
+    <div class="q-item">
+      <div>
+        <div class="q-item-title">${i+1}. ${q.q}</div>
+        <div class="q-item-ans">
+          Đ.án đúng: <span class="ans-badge bg-opt${q.a}">${C[q.a]} (${q.o[q.a]})</span>
+        </div>
+      </div>
+      <button class="btn-del" onclick="delQ(${i})">Xóa</button>
+    </div>
+  `).join('');
+}
+function addManualQ(){
+  const qs = document.getElementById('addQ').value.trim();
+  const o0 = document.getElementById('addO0').value.trim();
+  const o1 = document.getElementById('addO1').value.trim();
+  const o2 = document.getElementById('addO2').value.trim();
+  const o3 = document.getElementById('addO3').value.trim();
+  const a = parseInt(document.getElementById('addAns').value);
+  if(!qs||!o0||!o1||!o2||!o3){ showToast("Vui lòng điền đủ câu hỏi và 4 đáp án!"); return;}
+  DB.unshift({q:qs, o:[o0,o1,o2,o3], a});
+  document.getElementById('addQ').value='';
+  document.getElementById('addO0').value=''; document.getElementById('addO1').value='';
+  document.getElementById('addO2').value=''; document.getElementById('addO3').value='';
+  renderQList(); showToast("Đã thêm câu hỏi!");
+}
+function delQ(i){ DB.splice(i,1); renderQList(); }
+function useDefaultQ(){ DB = [...DEF_Q]; renderQList(); showToast("Đã tải bộ mặc định!"); }
+document.getElementById('inFile').addEventListener('change', e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const arr = JSON.parse(ev.target.result);
+      if(!Array.isArray(arr) || arr.length===0) throw "err";
+      // normalize keys: question/options/answer to q/o/a
+      DB = arr.map(i=>({
+        q: i.q || i.question || "Unknown",
+        o: i.o || i.options || ["A","B","C","D"],
+        a: i.a !== undefined ? i.a : i.answer || 0
+      }));
+      renderQList(); showToast(`Đã tải ${DB.length} câu hỏi từ JSON!`);
+    }catch{ showToast("Lỗi định dạng JSON!"); }
+  };
+  r.readAsText(f);
+});
+function downloadSample(){
+  const a=document.createElement('a'); a.href='data:text/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(DEF_Q,null,2));
+  a.download='quiz_sample.json'; a.click();
+}
+
+renderQList();
+
+// --- GAME STATE ---
+const G = {
+  mode: 1, // 1=Single, 2=Team
+  move: 'bounce',
+  time: 15,
+  qCount: 5,
+  qs: [], curQ: 0,
+  p1: 0, p2: 0,
+  timerVal: 0, timerInterval: null,
+  state: 'idle', // idle, playing, hit
+  fruits: [], // {opt:0..3, x, y, r, dx, dy, active}
+  trails: [ [], [] ], // [ [{x,y,t}], [{x,y,t}] ] for left/right hands or p1/p2
+  camStream: null, mpCam: null, hands: null
+};
+
+function prepareGame(){
+  if(DB.length===0){ showToast("Không có câu hỏi nào để chơi!"); return; }
+  G.mode = parseInt(document.getElementById('cfgMode').value);
+  G.move = document.getElementById('cfgMove').value;
+  G.time = parseInt(document.getElementById('cfgTime').value);
+  G.qCount = parseInt(document.getElementById('cfgQues').value);
+  
+  if(DB.length < G.qCount) {
+    showToast(`Cảnh báo: Chỉ có ${DB.length} câu, sẽ lấy ngẫu nhiên lặp lại.`);
+  }
+  
+  // Prepare tutorial info
+  document.getElementById('tutTeamInfo').classList.toggle('hidden', G.mode === 1);
+  if(G.mode===1){
+    document.getElementById('p1Label').textContent = "ĐIỂM SỐ";
+    document.getElementById('p2ScoreBox').classList.add('hidden');
+  } else {
+    document.getElementById('p1Label').textContent = "ĐỘI 1 (TRÁI)";
+    document.getElementById('p2ScoreBox').classList.remove('hidden');
+  }
+  
+  AudioSys.init();
+  showScreen('tutorial');
+}
+
+async function startGame(){
+  showScreen('game');
+  G.p1 = 0; G.p2 = 0;
+  updateScoresUI();
+  
+  // Pick random questions
+  G.qs = [];
+  let pool = [...DB];
+  for(let i=0; i<G.qCount; i++){
+    if(pool.length===0) pool = [...DB];
+    const rnd = Math.floor(Math.random()*pool.length);
+    G.qs.push(pool[rnd]);
+    pool.splice(rnd, 1);
+  }
+  G.curQ = -1;
+  
+  await initCamera();
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  requestAnimationFrame(gameLoop);
+  
+  nextQuestion();
+}
+
+function updateScoresUI(){
+  document.getElementById('p1Score').textContent = G.p1;
+  document.getElementById('p2Score').textContent = G.p2;
+}
+
+function nextQuestion(){
+  G.curQ++;
+  if(G.curQ >= G.qs.length){ endGame(); return; }
+  
+  const q = G.qs[G.curQ];
+  document.getElementById('gQuestion').textContent = `Câu ${G.curQ+1}: ${q.q}`;
+  for(let i=0; i<4; i++) {
+    document.getElementById(`gOpt${i}`).textContent = q.o[i];
+  }
+  
+  document.getElementById('qDisplay').style.opacity = '1';
+  document.getElementById('qDisplay').style.transform = 'scale(1)';
+  
+  spawnFruits();
+  G.state = 'playing';
+  
+  // Start Timer
+  clearInterval(G.timerInterval);
+  G.timerVal = G.time;
+  const tmUI = document.getElementById('gameTimer');
+  tmUI.textContent = G.timerVal; tmUI.classList.remove('timer-warn');
+  
+  G.timerInterval = setInterval(()=>{
+    G.timerVal--;
+    if(G.timerVal<=0){
+      clearInterval(G.timerInterval);
+      tmUI.textContent = 0;
+      AudioSys.playWrong();
+      resolveQuestion(-1, -1); // timeout
+    } else {
+      tmUI.textContent = G.timerVal;
+      if(G.timerVal <= 5) { tmUI.classList.add('timer-warn'); AudioSys.playTick(); }
+    }
+  }, 1000);
+}
+
+// --- FRUITS LOGIC ---
+let cw = 800, ch = 600;
+function resizeCanvas(){
+  const cvs = document.getElementById('game-canvas');
+  cw = window.innerWidth; ch = window.innerHeight;
+  cvs.width = cw; cvs.height = ch;
+}
+
+function spawnFruits(){
+  G.fruits = [];
+  ctx.font = `bold 18px Quicksand`;
+  
+  for(let i=0; i<4; i++){
+    const text = G.qs[G.curQ].o[i];
+    const tw = ctx.measureText(text).width;
+    const fw = Math.max(tw + 75, 140); // text width + emoji + padding
+    const fh = 56;
+    
+    let x, y, dx, dy;
+    
+    if(G.move === 'static'){
+      // Đẩy 4 đáp án vào khu vực giữa màn hình (2x2 grid) thay vì 4 góc xa
+      const offsetX = Math.max(fw/2 + 15, cw * 0.22);
+      x = cw/2 + ((i===0 || i===2) ? -offsetX : offsetX);
+      y = (i===0 || i===1) ? (ch * 0.45) : (ch * 0.7);
+      
+      // Đảm bảo không bị lấn ra ngoài lề
+      x = Math.max(fw/2 + 10, Math.min(cw - fw/2 - 10, x));
+      dx = 0; dy = 0;
+    } else {
+      // Chế độ nảy: chia màn hình làm 4 cột (lanes) rơi cùng thời điểm
+      const laneW = cw / 4;
+      x = laneW / 2 + i * laneW;
+      
+      // Giới hạn chống tràn nếu nội dung viên thuốc dài hơn bề rộng làn
+      x = Math.max(fw/2 + 10, Math.min(cw - fw/2 - 10, x));
+      y = -fh/2 - 50; // Xuất hiện cùng chỗ ngoài không gian
+      
+      // Vận tốc siêu chậm
+      dx = (Math.random()-0.5) * 3 * (cw/1000); 
+      dy = 2 + Math.random() * 2 * (ch/1000); // Rơi với vận tốc dương chậm rãi
+    }
+    
+    G.fruits.push({
+      opt: i, text: text,
+      x: x, y: y, fw: fw, fh: fh,
+      dx: dx, dy: dy,
+      active: true
+    });
+  }
+}
+
+function updateFruits(){
+  if(G.move !== 'bounce') return;
+  
+  G.fruits.forEach(f => {
+    if(!f.active) return;
+    const safeX = f.fw/2 + 10;
+    const safeYTop = ch * 0.28 + f.fh/2;
+    const safeYBot = ch * 0.1 + f.fh/2;
+    
+    f.x += f.dx; f.y += f.dy;
+    
+    // Bounds check thông minh cho phép hoa quả rơi từ trên cao xuống an toàn
+    if(f.x <= safeX) { f.x = safeX; f.dx = Math.abs(f.dx); }
+    else if(f.x >= cw - safeX) { f.x = cw - safeX; f.dx = -Math.abs(f.dx); }
+    
+    if(f.y >= ch - safeYBot) { f.y = ch - safeYBot; f.dy = -Math.abs(f.dy); }
+    // Chỉ nảy ngược ở trần (top bound) nếu trái cây ĐANG bay lên (dy < 0)
+    // Nếu y < safeYTop mà dy > 0 (đang rơi) thì bỏ qua để trái cây rớt xuống khu vực cho phép
+    else if(f.y <= safeYTop && f.dy < 0) { f.y = safeYTop; f.dy = Math.abs(f.dy); }
+  });
+  
+  // Tránh đè lên nhau (Va chạm giữa 2 viên thuốc)
+  for(let i=0; i<G.fruits.length; i++){
+    for(let j=i+1; j<G.fruits.length; j++){
+      const f1 = G.fruits[i], f2 = G.fruits[j];
+      if(!f1.active || !f2.active) continue;
+      
+      const overlapX = (f1.fw/2 + f2.fw/2 + 15) - Math.abs(f1.x - f2.x);
+      const overlapY = (f1.fh/2 + f2.fh/2 + 15) - Math.abs(f1.y - f2.y);
+      
+      if(overlapX > 0 && overlapY > 0) {
+         // Phân giải va chạm theo chiều nào nông (overlap ít) nhất
+         if(overlapX < overlapY) {
+            f1.dx *= -1; f2.dx *= -1;
+            const push = overlapX / 2;
+            if(f1.x < f2.x) { f1.x -= push; f2.x += push; } else { f1.x += push; f2.x -= push; }
+         } else {
+            f1.dy *= -1; f2.dy *= -1; // Đẩy ngược lại
+            const push = overlapY / 2;
+            if(f1.y < f2.y) { f1.y -= push; f2.y += push; } else { f1.y += push; f2.y -= push; }
+         }
+      }
+    }
+  }
+}
+
+// --- RENDER ---
+const cvs = document.getElementById('game-canvas');
+const ctx = cvs.getContext('2d');
+const FRUIT_EMOJIS = ['🍏', '🍎', '🍋', '🍇'];
+
+function drawFruit(f){
+  if(!f.active) return;
+  const col = COLORS[f.opt];
+  
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  
+  // Outer Glow
+  ctx.shadowColor = col;
+  ctx.shadowBlur = 20;
+  
+  // Capsule shape
+  const hw = f.fw/2;
+  const hh = f.fh/2;
+  ctx.beginPath();
+  if(ctx.roundRect){
+    ctx.roundRect(-hw, -hh, f.fw, f.fh, hh);
+  } else {
+    ctx.moveTo(-hw+hh, -hh); ctx.lineTo(hw-hh, -hh); ctx.arc(hw-hh, 0, hh, -Math.PI/2, Math.PI/2);
+    ctx.lineTo(-hw+hh, hh); ctx.arc(-hw+hh, 0, hh, Math.PI/2, -Math.PI/2); ctx.closePath();
+  }
+  ctx.fillStyle = col;
+  ctx.fill();
+  
+  // Inner stroke
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  
+  // Draw Emoji
+  ctx.shadowBlur = 0;
+  ctx.font = `26px "Segoe UI Emoji", Arial, sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(FRUIT_EMOJIS[f.opt], -hw + 10, 0);
+  
+  // Draw Label Text
+  ctx.fillStyle = (f.opt===2)?'#000':'#fff';
+  ctx.font = `bold 18px Quicksand`;
+  ctx.fillText(f.text, -hw + 50, 0);
+  
+  ctx.restore();
+}
+
+function drawTrail(trailInfo, color) {
+  const t = trailInfo;
+  if(t.length < 2) return;
+  
+  ctx.beginPath();
+  ctx.moveTo(t[0].x, t[0].y);
+  for(let i=1; i<t.length; i++){
+    // Smooth quadratic curve
+    const xc = (t[i].x + t[i-1].x) / 2;
+    const yc = (t[i].y + t[i-1].y) / 2;
+    ctx.quadraticCurveTo(t[i-1].x, t[i-1].y, xc, yc);
+  }
+  ctx.lineTo(t[t.length-1].x, t[t.length-1].y);
+  
+  // Fading stroke based on points
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 12;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 15;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+// --- COLLISION ---
+// check if line segment p1-p2 intersects circle c=(cx,cy,r)
+function distPointToSegment(px, py, x1, y1, x2, y2) {
+  const lineLenSq = (x2-x1)**2 + (y2-y1)**2;
+  if(lineLenSq === 0) return Math.hypot(px-x1, py-y1);
+  let t = ((px-x1)*(x2-x1) + (py-y1)*(y2-y1)) / lineLenSq;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t*(x2-x1)), py - (y1 + t*(y2-y1)));
+}
+
+function checkCollisions(playerIdx, trail) {
+  if(G.state !== 'playing' || trail.length < 2) return;
+  
+  // check only the latest segment
+  const p1 = trail[trail.length-2];
+  const p2 = trail[trail.length-1];
+  
+  // Yêu cầu tốc độ chém tối thiểu (tránh việc để tay đứng im rồi trái cây tự đập vào)
+  const slashSpeed = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+  if(slashSpeed < cw * 0.015) return; // Tay phải di chuyển đủ nhanh (>= 1.5% chiều rộng màn hình mỗi khung hình)
+  
+  for(let i=0; i<G.fruits.length; i++){
+    const f = G.fruits[i];
+    if(!f.active) continue;
+    
+    // Optional: in Team mode, player 0 only hits left side? 
+    // Usually Fruit Ninja just hits the fruit if it intersects.
+    
+    const d = distPointToSegment(f.x, f.y, p1.x, p1.y, p2.x, p2.y);
+    
+    // Trục dọc: nét chém phải cắt ngang ngang tầm vị trí trung tâm của viên thuốc (với biên độ fh/2 + 25px)
+    if(d < f.fh / 2 + 25) {
+      // Trục ngang: nét chém phải nằm trong ranh giới chiều dài của viên thuốc
+      const minX = Math.min(p1.x, p2.x) - 20;
+      const maxX = Math.max(p1.x, p2.x) + 20;
+      const fruitMinX = f.x - f.fw/2;
+      const fruitMaxX = f.x + f.fw/2;
+      
+      if(maxX >= fruitMinX && minX <= fruitMaxX){
+        handleHit(playerIdx, f);
+        break; 
+      }
+    }
+  }
+}
+
+function handleHit(playerIdx, fruit) {
+  if(G.state !== 'playing') return;
+  fruit.active = false;
+  
+  const isP1 = (playerIdx === 0);
+  const q = G.qs[G.curQ];
+  const isCorrect = (fruit.opt === q.a);
+  
+  if(isCorrect){
+    AudioSys.playHit();
+    if(isP1) G.p1++; else G.p2++;
+    // Particle effect hook?
+  } else {
+    AudioSys.playWrong();
+    if(isP1) G.p1 = Math.max(0, G.p1-1); else G.p2 = Math.max(0, G.p2-1);
+  }
+  
+  updateScoresUI();
+  resolveQuestion(playerIdx, isCorrect);
+}
+
+function resolveQuestion(playerIdx, isCorrect) {
+  G.state = 'hit';
+  clearInterval(G.timerInterval);
+  const qUI = document.getElementById('qDisplay');
+  
+  // Highlight correct answer by keeping it on screen and hiding others
+  const q = G.qs[G.curQ];
+  G.fruits.forEach(f => {
+    if(f.opt !== q.a) {
+      f.active = false;
+    } else {
+      f.active = true;
+      // move to center and grow slightly to highlight
+      f.x = cw/2;
+      f.y = ch/2;
+    }
+  });
+  
+  let msg = "Hết giờ!";
+  if(playerIdx !== -1) {
+    const pName = (G.mode===1) ? "Người chơi" : (playerIdx===0 ? "Đội 1" : "Đội 2");
+    msg = `${pName} đã chém ${isCorrect ? 'ĐÚNG' : 'SAI'}!`;
+  }
+  document.getElementById('gQuestion').textContent = msg;
+  
+  // Clear fruits
+  G.fruits.forEach(f=>f.active=false);
+  
+  setTimeout(()=>{
+    Array.from(document.querySelectorAll('.opt-card')).forEach((c) => {
+      c.style.opacity = '1'; c.style.transform = 'scale(1)'; c.style.zIndex='1';
+    });
+    nextQuestion();
+  }, 2000);
+}
+
+function endGame(){
+  G.state = 'idle';
+  clearInterval(G.timerInterval);
+  window.removeEventListener('resize', resizeCanvas);
+  
+  showScreen('result');
+  document.getElementById('resP1Score').textContent = G.p1;
+  document.getElementById('resP2Score').textContent = G.p2;
+  
+  if(G.mode === 1){
+    document.getElementById('resP1Name').textContent = "ĐIỂM SỐ";
+    document.getElementById('resVsBox').style.display = 'none';
+    document.getElementById('resP2Box').style.display = 'none';
+    document.getElementById('resTitle').textContent = "Hoàn Thành!";
+    document.getElementById('resSub').textContent = `Bạn trả lời đúng ${G.p1}/${G.qCount} câu`;
+  } else {
+    document.getElementById('resVsBox').style.display = 'block';
+    document.getElementById('resP2Box').style.display = 'block';
+    
+    if(G.p1 > G.p2) { document.getElementById('resTitle').textContent = "ĐỘI 1 THẮNG!"; document.getElementById('resSub').textContent = "Chúc mừng Đội 1 (Trái)!"; }
+    else if(G.p2 > G.p1) { document.getElementById('resTitle').textContent = "ĐỘI 2 THẮNG!"; document.getElementById('resSub').textContent = "Chúc mừng Đội 2 (Phải)!"; }
+    else { document.getElementById('resTitle').textContent = "HÒA NHAU!"; document.getElementById('resSub').textContent = "Sức lực ngang nhau!"; }
+  }
+}
+
+// --- GAME LOOP ---
+function gameLoop(){
+  if(G.state === 'idle') {
+    // maybe don't loop if idle, but let's keep it simple
+  }
+  
+  ctx.clearRect(0, 0, cw, ch);
+  
+  if(G.state === 'playing') {
+    updateFruits();
+    G.fruits.forEach(f => drawFruit(f));
+  }
+  
+  // Draw and age trails
+  const now = performance.now();
+  for(let i=0; i<2; i++){
+    // Age and filter points (Increased dropoff time for smoother trails)
+    G.trails[i] = G.trails[i].filter(p => now - p.t < 450); 
+    
+    // In single player, treat all tracking as trail 0 for coloring, or merge.
+    const color = (G.mode===2 && i===1) ? 'rgba(231,76,60,0.8)' : 'rgba(52,152,219,0.8)';
+    drawTrail(G.trails[i], color);
+    checkCollisions(i, G.trails[i]);
+  }
+  
+  if(G.state !== 'idle') requestAnimationFrame(gameLoop);
+}
+
+// --- CAMERA & TRACKING ---
+async function initCamera(){
+  if(G.camStream) return; // already init
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({video:{width: 1280, height: 720, facingMode: 'user'}});
+    G.camStream = stream;
+    const vid = document.getElementById('game-video');
+    vid.srcObject = stream;
+    
+    if(typeof Hands !== 'undefined'){
+      const hands = new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/${f}`});
+      hands.setOptions({ maxNumHands: G.mode===1 ? 1 : 2, modelComplexity:0, minDetectionConfidence:0.6, minTrackingConfidence:0.6 });
+      hands.onResults(onHandResult);
+      G.hands = hands;
+      
+      if(typeof Camera !== 'undefined'){
+        G.mpCam = new Camera(vid, { onFrame: async()=>{ await hands.send({image:vid}); }, width:1280, height:720 });
+        G.mpCam.start();
+      } else {
+        // fallback loop
+        setInterval(async()=>{ await hands.send({image:vid}); }, 100);
+      }
+    }
+  } catch(e) {
+    showToast("Không thể khởi động Camera. Lỗi: " + e.message, 5000);
+    // Add mouse fallback here if needed, but the prompt says camera driven.
+    enableMouseFallback();
+  }
+}
+
+function onHandResult(r){
+  if(!r.multiHandLandmarks) return;
+  const now = performance.now();
+  
+  for(let h=0; h<r.multiHandLandmarks.length; h++){
+    const lm = r.multiHandLandmarks[h];
+    // Index finger tip is index 8. 
+    // The video is mirrored via CSS (scaleX(-1)). MediaPipe gives coords for the unmirrored image!
+    // So if x = 0.2 in MP, it means left in original image.
+    // Mirrored display: the original left is shown on the RIGHT of the screen.
+    // So screenX = (1 - x) * cw.
+    const x = lm[8].x;
+    const y = lm[8].y;
+    
+    const scX = (1 - x) * cw;
+    const scY = y * ch;
+    
+    // Determine player index
+    let pIdx = 0;
+    if(G.mode === 2){
+      // Screen split: left side (<0.5) is Player 1(Đội 1), right side (>0.5) is Player 2(Đội 2).
+      // ScreenX/cw < 0.5 --> Team 1
+      pIdx = (scX < cw/2) ? 0 : 1;
+    }
+    
+    // Play swish sound if velocity is high?
+    const tr = G.trails[pIdx];
+    if(tr.length > 0) {
+      const last = tr[tr.length-1];
+      const dist = Math.hypot(scX - last.x, scY - last.y);
+      if(dist > cw * 0.1) { // fast movement
+        AudioSys.playSwing();
+      }
+    }
+    
+    tr.push({x: scX, y: scY, t: now});
+  }
+}
+
+// Fallback for testing without camera
+function enableMouseFallback(){
+  const cvs = document.getElementById('game-canvas');
+  let isDown = false;
+  cvs.addEventListener('mousedown', ()=>isDown=true);
+  cvs.addEventListener('mouseup', ()=>isDown=false);
+  cvs.addEventListener('mousemove', e=>{
+    if(!isDown) return;
+    const now = performance.now();
+    let pIdx = 0;
+    if(G.mode === 2) pIdx = (e.clientX < cw/2) ? 0 : 1;
+    G.trails[pIdx].push({x: e.clientX, y: e.clientY, t: now});
+  });
+}
+
+</script>
+</body>
+</html>
